@@ -1,0 +1,15 @@
+build/
+.venv/
+__pycache__/
+.Xil/
+*.jou
+*.log
+*.vcd
+*.wdb
+*.pb
+xsim.dir/
+*.str
+*.pyc
+clockInfo.txt
+vivado_featurestore.json
+*.backup.*

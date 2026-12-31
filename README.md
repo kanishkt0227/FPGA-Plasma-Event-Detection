@@ -4,7 +4,28 @@ I built four Verilog detectors to see how a changing background affects short pu
 
 **[Read the three-page paper](report/Plasma_Detection.pdf)** · [Buffered results](results/frame_summary.csv) · [Streaming results](results/live_summary.csv) · [Vivado reports](results/vivado/)
 
-## What worked
+## Replay on a measured tokamak signal
+
+![GOLEM loop voltage with XSim live and buffered trigger locations](results/golem34417/replay.svg)
+
+The [GOLEM tokamak at CTU Prague](https://golem.fjfi.cvut.cz/shots/34417/Diagnostics/BasicDiagnostics/analysis.html) published a processed loop-voltage trace for shot 34417. Download the [source CSV](https://golem.fjfi.cvut.cz/shots/34417/Diagnostics/BasicDiagnostics/basig_diagnostics_processed.csv) unchanged. From the project root, with Vivado on PATH, run
+
+```sh
+python scripts/replay_golem.py path/to/basig_diagnostics_processed.csv --xsim
+```
+
+The [replay script](scripts/replay_golem.py) checks the file hash and maps each voltage to a 12-bit code with `round(200 + 200 * U_loop)`. The codes span 129–3,934. No clipping, pulse injection or threshold changes were needed. The sample interval in the source is 1 µs. The RTL receives one valid sample per input clock during capture.
+
+| XSim run | Input | Output |
+| --- | --- | --- |
+| Live stream | 24,000 consecutive samples | 21 triggers |
+| Buffered | 93 non-overlapping 256-sample frames | 17 frames with a candidate |
+
+The buffered run omits the final 192 samples. It returns at most one location per frame. [Candidate times](results/golem34417/candidates.csv) refer to signal positions, separate from the clock at which a result becomes available. [Frame counts](results/golem34417/frames.csv) align both outputs. The plot keeps the minimum and maximum in each 24-sample group and overlays every candidate.
+
+XSim matched the reference model on 24,001 live cycles including reset and 197 buffered tests including 104 extra checks. The recording has no pulse labels. A changing loop voltage can itself trigger the detector, so these counts cannot establish physical event accuracy. All F1 scores below use **synthetic, labelled pulses**.
+
+## Synthetic benchmarks
 
 | Detector | Original 400 F1 | Fresh 4,000 F1 | Audit 4,000 F1 | Decision |
 | --- | ---: | ---: | ---: | --- |
@@ -79,11 +100,12 @@ vivado -mode batch -source scripts/core.tcl
 
 The core test uses a 10 ns clock and registers at both boundaries. External pins and board delays are outside its scope. The reports include the warnings for missing external I/O delays. The separate baseline experiment in `scripts/implement.tcl` uses assumed direct I/O delays and returns a failure for the recorded hold violations. Those failures are retained for comparison. After both experiments, `python scripts/export_reports.py` copies the reports without the host name.
 
-This is a simulation and out-of-context FPGA implementation study. There are no measured tokamak records, hardware capture results or board bitstream. A next step is to replay labelled experimental waveforms with asymmetric and overlapping pulses.
+This is a simulation and out-of-context FPGA implementation study. The measured signal was replayed in simulation. Board capture and externally labelled experimental pulses would be needed to evaluate the complete hardware acquisition path and physical event accuracy.
 
 ## Background
 
 O. E. Garcia et al., [Intermittent fluctuations in the Alcator C-Mod scrape-off layer for ohmic and high confinement mode plasmas](https://arxiv.org/abs/1801.00612), 2018. AMD, [Vivado hierarchical design context constraints](https://docs.amd.com/r/2022.2-English/up905-vivado-hierarchical-design/Context-Constraints).
 
 Kanishk Tripathi · Student project · December 2026
+
 
